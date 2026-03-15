@@ -1,0 +1,83 @@
+// EquiMatch AU - Prisma Schema (Supabase Postgres)
+// Web app uses this; backend uses SQLAlchemy with same structure
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile   BuyerProfile?
+  matches   Match[]
+}
+
+model BuyerProfile {
+  id                      String   @id @default(cuid())
+  userId                  String   @unique
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  naturalLanguageDesc     String?  @map("natural_language_desc")
+  breed                   String
+  purposes                String[]
+  budgetMin               Int?
+  budgetMax               Int?
+  locationStates          String[] @map("location_states")
+  heightMin               Int?
+  heightMax               Int?
+  ageMin                  Int?
+  ageMax                  Int?
+  riderLevel              String?
+  mustHaveTraits          String[] @map("must_have_traits")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+model HorseListing {
+  id         String   @id @default(cuid())
+  externalId String?  @unique @map("external_id")
+  source     String
+  sourceUrl  String   @map("source_url")
+  title      String
+  description String
+  breed      String?
+  age        Int?
+  height     Int?
+  price      Int?
+  location   String?
+  state      String?
+  images     String[]
+  purposes   String[]
+  traits     String[]
+  scrapedAt  DateTime @map("scraped_at")
+  rawData    Json?    @map("raw_data")
+
+  matches    Match[]
+}
+
+model Match {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  horseId         String   @map("horse_id")
+  horse           HorseListing @relation(fields: [horseId], references: [id], onDelete: Cascade)
+  score           Int
+  explanation     String
+  strengths       String[]
+  considerations  String[]
+  sellerQuestions String[] @map("seller_questions")
+  transportMin    Int?     @map("transport_min")
+  transportMax    Int?     @map("transport_max")
+  createdAt       DateTime @default(now())
+
+  @@unique([userId, horseId])
+  @@index([userId])
+}
